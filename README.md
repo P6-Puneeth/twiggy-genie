@@ -40,7 +40,7 @@ The sign-in page has a button for each. The password for all of them is `twiggy-
 | --- | --- |
 | `asha@twiggy.test` | Vegetarian, peanut allergy, Bengaluru, ₹500 |
 | `jignesh@twiggy.test` | Jain, Mumbai, ₹400 |
-| `ravi@twiggy.test` | Eats everything, shellfish allergy, Chennai |
+| `ravi@twiggy.test` | Eats everything, shellfish allergy, Hyderabad, ₹800 |
 
 ## Run it
 

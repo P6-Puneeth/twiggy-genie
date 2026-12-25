@@ -73,7 +73,7 @@ export function Genie({ profile, onProfile, onOut }: { profile: Profile; onProfi
     return () => source.close();
   }, [orderId]);
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages, updates, status]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages, updates, status, cart, order?.status]);
 
   const act = (p: Promise<unknown>) => p.catch((e) => setNotice(e.message)).finally(refreshCart);
   async function newChat() {

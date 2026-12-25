@@ -122,7 +122,8 @@ aside { overflow-y: auto; padding: 1.4rem 1.4rem 1.4rem 0; display: grid; gap: 1
   .app { grid-template-rows: auto auto minmax(0, 1fr); }
   .ticket.empty { display: none; } .ticket { padding: .9rem 1rem 1.3rem; gap: .5rem; } .ticket ul { padding: .5rem 0; }
   .tracker { grid-template-columns: 1fr auto; padding: .7rem 1rem; gap: 0 1rem; } .tracker h2 { font-size: 1.15rem; } .tracker ol { grid-column: 1 / -1; } .tracker .link { grid-area: 1 / 2; }
-  .ticket .eta, .ticket .budget { margin-top: -.4rem; }
+  .ticket .primary, .ticket .eta { display: none; } .ticket .total { font-size: 1.1rem; }
+  .ticket .budget { margin-top: -.4rem; }
   .log { padding: 1.1rem 1rem; } .composer { padding: .7rem 1rem 1rem; } .tool.wide { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -7,7 +7,7 @@ import { BLANK_PROFILE, ProfileFields } from './profile-fields';
 const DEMO = [
   { email: 'asha@twiggy.test', name: 'Asha', note: 'Vegetarian, peanut allergy, Bengaluru, ₹500' },
   { email: 'jignesh@twiggy.test', name: 'Jignesh', note: 'Jain, Mumbai, ₹400' },
-  { email: 'ravi@twiggy.test', name: 'Ravi', note: 'Eats everything, shellfish allergy, Chennai' },
+  { email: 'ravi@twiggy.test', name: 'Ravi', note: 'Eats everything, shellfish allergy, Hyderabad, ₹800' },
 ];
 
 export function Welcome({ onIn }: { onIn: () => Promise<unknown> }) {
