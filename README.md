@@ -10,11 +10,12 @@ Three pieces, one Next.js app:
 
 The safety rules (allergies, diet, budget, confirmation) are code in the server. No model is trusted with them. [ARCHITECTURE.md](ARCHITECTURE.md) explains how and why.
 
-**Live app:** not deployed yet
+**Live app:** https://twiggy-genie-eight-gamma.vercel.app
 
 ## Get a test token
 
 ```bash
+BASE=https://twiggy-genie-eight-gamma.vercel.app
 curl -X POST $BASE/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'

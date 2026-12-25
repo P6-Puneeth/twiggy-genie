@@ -19,7 +19,7 @@ async function openPostgres(url: string): Promise<Database> {
   const local = /@(localhost|127\.0\.0\.1)/.test(url);
   const ca = process.env.DATABASE_CA_CERT;
   const pool: Pool = new pg.Pool({
-    connectionString: url,
+    connectionString: url.replace(/sslmode=(require|prefer|verify-ca)/, 'sslmode=verify-full'), // what pg does anyway, said explicitly
     max: 5,
     idleTimeoutMillis: 10_000,
     ssl: local ? undefined : ca ? { ca } : true,
