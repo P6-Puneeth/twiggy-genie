@@ -89,7 +89,7 @@ Each case is a fresh user and a real conversation through `/api/chat` until the 
 | After fixes, 40 intents | 40 of 40 | 0 | 4.3 | 0.09s / 0.18s | ₹0 |
 | After fixes, 5 own conversations | 5 of 5 | 0 | 4.8 | 0.07s / 0.14s | ₹0 |
 
-**These runs used basic mode, with no language model**, on a local machine. That is why they are fast and free. Runs with Gemini are not done yet and will be added here.
+**These runs used basic mode, with no language model**, on a local machine. That is why they are fast and free. All 45 also passed on the live site, still in basic mode. Runs with Gemini are not done yet and will be added here.
 
 Full transcripts are in [evals/results](evals/results).
 
