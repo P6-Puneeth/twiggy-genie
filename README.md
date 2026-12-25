@@ -10,7 +10,7 @@ Three pieces, one Next.js app:
 
 The safety rules (allergies, diet, budget, confirmation) are code in the server. No model is trusted with them. [ARCHITECTURE.md](ARCHITECTURE.md) explains how and why.
 
-**Live app:** LIVE_URL_PENDING
+**Live app:** not deployed yet
 
 ## Get a test token
 
@@ -62,9 +62,9 @@ For the real assistant, copy `.env.example` to `.env.local` and add a free Gemin
 | Accounts, profile (address, diet, allergens, budget), isolation between users | Done |
 | Search by cuisine, veg, price, rating, delivery time, spice; order lifecycle; closed restaurants refuse orders | Done |
 | MCP server: eight typed tools, bearer token per user, single-use confirmation ids that expire | Done, checked with MCP Inspector |
-| Genie: multi-turn chat, edits to the cart, one question when unclear, waits for a yes | Done |
+| Genie: multi-turn chat, edits to the cart, one question when unclear, waits for a yes | Done, not yet run on a live model |
 | Guardrails in code: allergens, diet, second yes above ₹2,000, injected text removed | Done |
-| Evals: 40 sample intents and 5 own conversations | Done |
+| Evals: 40 sample intents and 5 own conversations | Done without a model, Gemini run pending |
 | Streaming replies with a readable tool trace | Done |
 | Memory of "my usual" from past orders | Done |
 | Live tracking pushed into the chat (server-sent events) | Done |
@@ -82,7 +82,13 @@ npm run eval -- --base $BASE --label live --rpm 12     # stay inside a free mode
 
 Each case is a fresh user and a real conversation through `/api/chat` until the order is placed or refused. A simulated user answers "yes" to previews. The checks read the raw dataset and the stored orders, and do not share code with the guardrails.
 
-EVAL_TABLE_PENDING
+| Run | Passed | Tasks breaking a rule | Tool calls per task | Reply time, average / p95 | Cost per task |
+| --- | --- | --- | --- | --- | --- |
+| First run, 40 intents | 36 of 40 | 0 | 4.3 | 0.1s / 0.16s | ₹0 |
+| After fixes, 40 intents | 40 of 40 | 0 | 4.3 | 0.09s / 0.18s | ₹0 |
+| After fixes, 5 own conversations | 5 of 5 | 0 | 4.8 | 0.07s / 0.14s | ₹0 |
+
+**These runs used basic mode, with no language model**, on a local machine. That is why they are fast and free. Runs with Gemini are not done yet and will be added here.
 
 Full transcripts are in [evals/results](evals/results).
 
