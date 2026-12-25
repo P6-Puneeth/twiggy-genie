@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from './api';
 import { BLANK_PROFILE, ProfileFields } from './profile-fields';
 
-// Public test accounts, also listed in the README.
+// Public test accounts, also listed in the README. They are shared, so each visit starts a new chat.
 const DEMO = [
   { email: 'asha@twiggy.test', name: 'Asha', note: 'Vegetarian, peanut allergy, Bengaluru, ₹500' },
   { email: 'jignesh@twiggy.test', name: 'Jignesh', note: 'Jain, Mumbai, ₹400' },
@@ -19,9 +19,9 @@ export function Welcome({ onIn }: { onIn: () => Promise<unknown> }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function enter(path: string, data: object) {
+  async function enter(path: string, data: object, freshChat = false) {
     setBusy(true); setError('');
-    try { await api(path, 'POST', data); await onIn(); } catch (e) { setError((e as Error).message); setBusy(false); }
+    try { await api(path, 'POST', data); if (freshChat) await api('/api/chat', 'DELETE'); await onIn(); } catch (e) { setError((e as Error).message); setBusy(false); }
   }
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -37,7 +37,7 @@ export function Welcome({ onIn }: { onIn: () => Promise<unknown> }) {
         <div className="demo">
           <h2>Try it as</h2>
           {DEMO.map((d) => (
-            <button key={d.email} type="button" disabled={busy} onClick={() => enter('/api/auth/login', { email: d.email, password: 'twiggy-demo' })}>
+            <button key={d.email} type="button" disabled={busy} onClick={() => enter('/api/auth/login', { email: d.email, password: 'twiggy-demo' }, true)}>
               <strong>{d.name}</strong><span>{d.note}</span>
             </button>
           ))}

@@ -34,7 +34,7 @@ The order of calls is `search_restaurants` or `get_menu`, `add_to_cart`, `previe
 
 ## Test logins
 
-The sign-in page has a button for each. The password for all of them is `twiggy-demo`.
+The sign-in page has a button for each. They are shared by everyone who tries the app, so sign up for a private one. The password for all of them is `twiggy-demo`.
 
 | Email | Profile |
 | --- | --- |
