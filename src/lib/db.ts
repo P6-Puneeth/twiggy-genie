@@ -13,7 +13,7 @@ export interface Database extends Queryable {
   close(): Promise<void>;
 }
 
-/** Production: Postgres over DATABASE_URL (Supabase transaction pooler). */
+/** Production: Postgres over DATABASE_URL (Neon, through its pooler). The server certificate is always checked. */
 async function openPostgres(url: string): Promise<Database> {
   const { default: pg } = await import('pg');
   const local = /@(localhost|127\.0\.0\.1)/.test(url);
@@ -22,7 +22,7 @@ async function openPostgres(url: string): Promise<Database> {
     connectionString: url,
     max: 5,
     idleTimeoutMillis: 10_000,
-    ssl: local ? undefined : ca ? { ca } : { rejectUnauthorized: false },
+    ssl: local ? undefined : ca ? { ca } : true,
   });
   pool.on('error', (e) => console.error('idle database connection failed', e.message));
   return {
