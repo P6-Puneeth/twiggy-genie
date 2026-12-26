@@ -16,6 +16,7 @@ const rules = z.object({ diet: z.string(), allergens: z.array(z.string()) }).des
 
 export const searchOutput = z.object({
   city: z.string(),
+  note: z.string().describe('What the results mean and what to do next. Empty when they match the request.'),
   total_restaurants: z.number(),
   restaurants: z.array(restaurant.extend({ dishes: z.array(dish) })),
   exact_match: z.boolean().describe('False when nothing matched every search word and the closest results are shown'),

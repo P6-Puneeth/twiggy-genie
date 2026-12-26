@@ -5,13 +5,7 @@
 import { catalogWords, searchTerms } from '../services/catalog';
 import type { TurnState } from './prompt';
 import type { ToolData, Toolbox } from './toolbox';
-import type { Limits } from './understand';
-
-const NUMBERS: Record<string, number> = {
-  one: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, das: 10,
-};
-const NUM = `(\\d{1,2}|${Object.keys(NUMBERS).join('|')})`;
-const toNumber = (s: string) => NUMBERS[s] ?? Number(s);
+import { NUM, toNumber, type Limits } from './understand';
 
 /** Tool messages are written for an agent, so "the user's budget" becomes "your budget". */
 const toUser = (reasons: string[]) => reasons.join(' ').replace(/the user's/g, 'your').replace(/the user/g, 'you');

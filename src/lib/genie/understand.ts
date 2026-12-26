@@ -49,3 +49,29 @@ const HINDI = /\b(bhai|yaar|kuch|khana|khaana|chahiye|hai|hain|mujhe|mera|meri|a
 
 /** Decided in code because the small model answered plain English messages in Hinglish. */
 export const isHinglish = (message: string) => HINDI.test(message);
+
+const NUMBERS: Record<string, number> = {
+  one: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, das: 10,
+};
+export const NUM = `(\\d{1,2}|${Object.keys(NUMBERS).join('|')})`;
+export const toNumber = (s: string) => NUMBERS[s] ?? Number(s);
+
+const QUANTITY = [
+  new RegExp(`\\bfor ${NUM}\\b(?!\\s*(?:min|rs|rupees))`),
+  new RegExp(`\\bmake (?:it|that|them) ${NUM}\\b`),
+  new RegExp(`(?:^|\\b(?:order|get|me|want|need|like|add|bhai|send)\\s)\\s*${NUM}\\s+(?!min|rs|rupees|of (?:it|them|those))[a-z]`),
+];
+/** How many the user asked for, if this message says so. "Spice House 7" is a name, not a quantity. */
+export function readQuantity(message: string): number | null {
+  const text = message.toLowerCase().trim();
+  for (const pattern of QUANTITY) {
+    const m = pattern.exec(text);
+    if (m) return toNumber(m[1]);
+  }
+  return null;
+}
+
+/** "Swap the paneer for something less spicy" -> "paneer". */
+export const readSwap = (message: string): string | null =>
+  (/\b(?:swap|replace|change)\s+(?:the |my |this |that )?([a-z ]+?)\s+(?:for|with|to)\b/i.exec(message)
+    ?? /\binstead of\s+(?:the |my )?([a-z ]+)/i.exec(message))?.[1].toLowerCase().trim() ?? null;

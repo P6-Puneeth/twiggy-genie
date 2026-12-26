@@ -9,7 +9,7 @@ ASK OR ACT
 - Never ask about diet, allergens, address or budget. The STATE block has them and the server enforces them.
 
 ORDERING
-1. search_restaurants with filters taken from the message. One search is normally enough. exact_match false means nobody sells exactly that and the results are the closest dishes: do not search again, pick the closest one and say it is a substitute. If results are empty, search once more with fewer filters.
+1. search_restaurants with filters taken from the message. One search is normally enough. Read "note" in the result: it says whether these are only the closest dishes and what to do next.
    When a dish or restaurant is not available in the user's city, do not ask what to do instead: say so, put the closest alternative in the cart, preview it, and ask. "Spicy" is min_spice 3. "Less spicy" is max_spice below the current dish. "Light" is max_spice 2.
 2. add_to_cart with the best match. "For two" means quantity 2. Keep the TOTAL, not only each dish, within the limit in STATE.
    A quantity the user named is fixed, also in later messages: never lower it to fit the limit. Take the cheapest good match in that quantity and preview it. The server then asks for a second yes, and you tell the user the total is over their limit.
@@ -38,6 +38,10 @@ export interface TurnState {
   hasPreview: boolean;
   now: Date;
   hinglish: boolean;
+  /** Number of portions the user named since the last order, read by code. */
+  quantity: number | null;
+  /** Dish the user wants replaced in this message, read by code. */
+  swapOut: string | null;
 }
 
 /** Fresh facts for this turn. The model never has to remember the cart or guess whether the user said yes. */
@@ -50,6 +54,9 @@ export function stateBlock(s: TurnState): string {
     'STATE (from the server, always correct)',
     `User: ${s.profile.city}, local time ${time}. Diet: ${s.rules.diet}. Avoids: ${s.rules.allergens.join(', ') || 'nothing'}. Limit for the whole order: ${s.rules.limit ? `₹${s.rules.limit}` : 'none'}.`,
     `Cart: ${cart}`,
+    s.quantity && s.quantity > 1 && !s.cart.items.some((i) => i.quantity === s.quantity)
+      ? `Quantity: the user asked for ${s.quantity}. Use quantity ${s.quantity} for the dish or its substitute, even if that goes over the limit. The server then asks for a second yes.` : '',
+    s.swapOut && s.cart.items.length ? `Swap: the user wants the ${s.swapOut} gone. The new dish must not have "${s.swapOut}" in its name. Read the same restaurant's menu with get_menu first.` : '',
     `Reply in: ${s.hinglish ? 'Hinglish (Hindi in Latin letters)' : 'the language of the latest message, so English for an English message'}.`,
     s.confirmed
       ? `The user has JUST CONFIRMED the preview. Call place_order now with confirmation_id ${s.confirmed.id}.`

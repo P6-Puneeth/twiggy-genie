@@ -6,7 +6,7 @@ import { basicReply } from './basic';
 import { costUsd, modelChain } from './models';
 import { stateBlock, SYSTEM_PROMPT, type TurnState } from './prompt';
 import { openToolbox, type Toolbox } from './toolbox';
-import { isHinglish, isYes, readLimits } from './understand';
+import { isHinglish, isYes, readLimits, readQuantity, readSwap } from './understand';
 
 export interface TurnMetrics {
   mode: 'model' | 'basic';
@@ -51,6 +51,13 @@ function dishesJustShown(last?: StoredMessage): string {
   const seen = toolOutputs(last).flatMap((o) =>
     (o.restaurants ?? []).flatMap((r: any) => r.dishes.map((d: any) => `${d.name} [${d.id}] ₹${d.price} spice ${d.spice_level} from ${r.name} [${r.id}]`)));
   return seen.length ? `\nFound in the last search: ${seen.slice(0, 10).join('; ')}` : '';
+}
+
+/** The last number of portions the user named since their last order. "You choose" does not reset it. */
+function quantityWanted(history: StoredMessage[], message: string): number | null {
+  const ordered = history.findLastIndex((m) => toolOutputs(m).some((o) => o.order_id && o.status === 'PLACED'));
+  const said = [...history.slice(ordered + 1).filter((m) => m.role === 'user').map(textOf), message];
+  return said.map(readQuantity).findLast((n) => n !== null) ?? null;
 }
 
 // ---------- models ----------
@@ -149,7 +156,7 @@ export async function runTurn(userId: string, message: string, history: StoredMe
   const [{ profile, rules }, cart, usual, confirmation] = await Promise.all([
     activeRules(userId), readCart(userId), usualOrders(userId), confirmationFor(userId, message, last),
   ]);
-  const state: TurnState = { profile, rules, cart: cart.view, usual, ...confirmation, now: new Date(), hinglish: isHinglish(message) };
+  const state: TurnState = { profile, rules, cart: cart.view, usual, ...confirmation, now: new Date(), hinglish: isHinglish(message), quantity: quantityWanted(history, message), swapOut: readSwap(message) };
   const box = await openToolbox(userId, { confirmed: state.confirmed, wantsCancel: /\b(cancel|rad kar)/i.test(message) });
   const metrics: TurnMetrics = { mode: 'basic', model: null, tool_calls: 0, latency_ms: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0 };
 

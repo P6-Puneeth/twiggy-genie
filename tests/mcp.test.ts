@@ -239,6 +239,13 @@ describe('search relevance (found by the evals)', () => {
     const u = await mcpUser({ diet: 'nonveg', city: 'Delhi' }); // Delhi has a "Biryani Express 93" but no biryani
     expect((await u.call('search_restaurants', { query: 'chicken biryani' })).exact_match).toBe(false);
   });
+  it('still finds dishes when the agent guesses a cuisine nobody there offers', async () => {
+    const u = await mcpUser({ diet: 'veg', city: 'Delhi' });
+    const r = await u.call('search_restaurants', { query: 'paneer biryani', cuisine: 'Biryani' });
+    expect(r.restaurants.length).toBeGreaterThan(0);
+    expect(r.exact_match).toBe(false);
+    expect(r.note).toContain('closest');
+  });
   it('finds a restaurant by its number, not a namesake', async () => {
     const u = await mcpUser({ diet: 'veg', city: 'Bengaluru' });
     const r = await u.call('search_restaurants', { query: 'gulab jamun Dosa Junction 7' });

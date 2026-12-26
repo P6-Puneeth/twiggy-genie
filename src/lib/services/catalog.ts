@@ -61,6 +61,23 @@ export function searchTerms(query: string): string[] {
  * the user's stored rules, so a caller cannot forget them or switch them off.
  */
 export async function searchRestaurants(profile: Profile, rules: FoodRules, f: SearchFilters) {
+  const found = await search(profile, rules, f);
+  // Agents often guess a cuisine next to a dish name. A wrong guess should not hide the dish.
+  if (f.cuisine && searchTerms(f.query ?? '').length && !found.total_restaurants && !found.hidden_for_safety.count) {
+    return search(profile, rules, { ...f, cuisine: undefined });
+  }
+  return found;
+}
+
+/** Tells the agent what to do next, at the moment it reads the results. */
+function searchNote(city: string, exact: boolean, shown: number, hidden: number): string {
+  if (shown && exact) return '';
+  if (shown) return `Nobody in ${city} has exactly this right now. These are the closest dishes. Another search will not find it, so offer one of these as a substitute and say so.`;
+  if (hidden) return 'Matches exist, but all of them break the diet or allergy rules. Say so, then search for a different dish.';
+  return 'Nothing matches. Search again without the query, or with fewer filters.';
+}
+
+async function search(profile: Profile, rules: FoodRules, f: SearchFilters) {
   const city = f.city ? parseCity(f.city) : profile.city;
   if (!city) throw new AppError('UNKNOWN_CITY', `Twiggy does not serve ${f.city}.`);
   const strict: FoodRules = {
@@ -116,11 +133,13 @@ export async function searchRestaurants(profile: Profile, rules: FoodRules, f: S
     dishes: list.slice(0, 5).map((s) => publicDish(s.d, s.travel)),
   }));
 
+  const exact = terms.length === 0 || bestMatch === terms.length;
   return {
     city,
+    note: searchNote(city, exact, groups.size, hidden.length),
     total_restaurants: groups.size,
     restaurants,
-    exact_match: terms.length === 0 || bestMatch === terms.length,
+    exact_match: exact,
     applied_rules: { diet: strict.diet, allergens: strict.allergens },
     hidden_for_safety: {
       count: hidden.length,
