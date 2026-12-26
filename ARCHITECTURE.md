@@ -62,6 +62,8 @@ An outside MCP client could still call preview and place back to back. The serve
 
 The model decides the first two from its instructions and the cart state it is given each turn. The third is the lock above.
 
+Running on Gemini showed that a small model does not follow every rule in a long prompt. It cut an order for ten down to one to fit the budget, and swapped paneer for paneer. So code now reads the facts that matter from the message (how many, what is being swapped out, which language) and puts them in the state for that turn. Search results also carry a `note` that says when they are only the closest dishes. See `understand.ts` and `prompt.ts`.
+
 ## Guardrails
 
 | Risk | What stops it |
@@ -80,7 +82,7 @@ The model decides the first two from its instructions and the cart state it is g
 - **Status is worked out from time**, not by a background job. It needs no worker and cannot get stuck. A real kitchen would send events. `SIM_SECONDS_PER_MINUTE` sets the speed.
 - **`is_open` decides whether a restaurant is open.** `open_hours` is only shown, since the two disagree in the dataset and tests must not depend on the hour.
 - **The total is the sum of the dishes.** The dataset has no fees, so Twiggy adds none.
-- **Free Gemini models** have daily limits. Genie tries the next model, then basic mode: about 150 lines of rules on the same tools. It is less flexible but keeps ordering alive, and the chat says when it is on.
+- **Free Gemini models** have daily limits. They can also hang. After 10 silent seconds, or an error, Genie tries the next model, then basic mode: about 150 lines of rules on the same tools. It is less flexible but keeps ordering alive, and the chat says when it is on.
 - **Delivery only within the user's city.**
 - **Search is a SQL filter and word scoring.** That is enough for 3,000 dishes. A larger menu would need a text index or embeddings.
 
