@@ -1,6 +1,6 @@
 import { simulateReadableStream, type LanguageModel } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '@/lib/db';
 import { runTurn } from '@/lib/genie/agent';
 import { useModels } from '@/lib/genie/models';
@@ -49,6 +49,29 @@ function scripted(...steps: ({ tool: string; args?: object } | { text: string })
     },
   }) as Exclude<LanguageModel, string>;
 }
+
+describe('a model that hangs', () => {
+  const hanging = (id: string, first: any[] = []) => new MockLanguageModelV4({
+    modelId: id,
+    doStream: async () => ({ stream: new ReadableStream({ start(c) { first.forEach((x) => c.enqueue(x)); } }) }),
+  }) as Exclude<LanguageModel, string>;
+  beforeAll(() => { process.env.GENIE_MODEL_TIMEOUT_MS = '100'; });
+  afterAll(() => { delete process.env.GENIE_MODEL_TIMEOUT_MS; });
+
+  it('moves on to the next model', async () => {
+    const c = await conversation({ diet: 'veg', city: 'Bengaluru' });
+    useModels([hanging('slow'), scripted({ text: 'Hello from the second model' })]);
+    expect((await c.say('hello')).reply).toBe('Hello from the second model');
+  });
+
+  it('still answers when every model hangs, before or in the middle of a reply', async () => {
+    const c = await conversation({ diet: 'veg', city: 'Bengaluru' });
+    useModels([hanging('slow')]);
+    expect((await c.say('masala dosa')).reply).toContain('Shall I place it?');
+    useModels([hanging('half', [{ type: 'stream-start', warnings: [] }, { type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: 'I ' }])]);
+    expect((await c.say('make it two')).reply).toContain('Shall I place it?');
+  });
+});
 
 describe('confirmation gate around the model', () => {
   it('blocks a model that previews and places in the same turn, then allows it after a yes', async () => {

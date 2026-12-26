@@ -6,7 +6,7 @@ import { basicReply } from './basic';
 import { costUsd, modelChain } from './models';
 import { stateBlock, SYSTEM_PROMPT, type TurnState } from './prompt';
 import { openToolbox, type Toolbox } from './toolbox';
-import { isYes, readLimits } from './understand';
+import { isHinglish, isYes, readLimits } from './understand';
 
 export interface TurnMetrics {
   mode: 'model' | 'basic';
@@ -54,6 +54,45 @@ function dishesJustShown(last?: StoredMessage): string {
 }
 
 // ---------- models ----------
+/** A model that says nothing for this long is treated as down. Overloaded free models can hang for minutes. */
+const SILENCE_MS = () => Number(process.env.GENIE_MODEL_TIMEOUT_MS ?? 10_000);
+
+async function within<T>(work: PromiseLike<T>, onTimeout: () => void): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { onTimeout(); reject(new Error(`no answer within ${SILENCE_MS()} ms`)); }, SILENCE_MS());
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/** Starts a streamed call. Resolves once real output arrives, so silence before that moves on to the next model. */
+async function streamOrGiveUp(model: any, options: any) {
+  const stop = new AbortController();
+  const signal = options.abortSignal ? AbortSignal.any([options.abortSignal, stop.signal]) : stop.signal;
+  const giveUp = () => stop.abort();
+  const out = await within<any>(model.doStream({ ...options, abortSignal: signal }), giveUp);
+  const reader = out.stream.getReader();
+  const early: any[] = [];
+  while (true) {
+    const { done, value } = await within<any>(reader.read(), giveUp);
+    if (done) break;
+    if (value.type === 'error') { giveUp(); throw value.error; }
+    early.push(value);
+    if (!['stream-start', 'response-metadata', 'raw'].includes(value.type)) break;
+  }
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (early.length) return controller.enqueue(early.shift());
+      try {
+        const { done, value } = await within<any>(reader.read(), giveUp);
+        if (done) controller.close(); else controller.enqueue(value);
+      } catch (error) { controller.enqueue({ type: 'error', error }); controller.close(); } // basic mode finishes the turn
+    },
+    cancel: giveUp,
+  });
+  return { ...out, stream };
+}
+
 /** Tries each model in turn, so one that is rate limited or down does not end the chat. */
 function withFallback(models: Exclude<LanguageModel, string>[], onUse: (id: string) => void): LanguageModel {
   const attempt = async (run: (m: any) => PromiseLike<any>) => {
@@ -77,7 +116,7 @@ function withFallback(models: Exclude<LanguageModel, string>[], onUse: (id: stri
     modelId: first.modelId,
     supportedUrls: first.supportedUrls,
     doGenerate: (o: any) => attempt((m) => m.doGenerate(o)),
-    doStream: (o: any) => attempt((m) => m.doStream(o)),
+    doStream: (o: any) => attempt((m) => streamOrGiveUp(m, o)),
   } as LanguageModel;
 }
 
@@ -110,7 +149,7 @@ export async function runTurn(userId: string, message: string, history: StoredMe
   const [{ profile, rules }, cart, usual, confirmation] = await Promise.all([
     activeRules(userId), readCart(userId), usualOrders(userId), confirmationFor(userId, message, last),
   ]);
-  const state: TurnState = { profile, rules, cart: cart.view, usual, ...confirmation, now: new Date() };
+  const state: TurnState = { profile, rules, cart: cart.view, usual, ...confirmation, now: new Date(), hinglish: isHinglish(message) };
   const box = await openToolbox(userId, { confirmed: state.confirmed, wantsCancel: /\b(cancel|rad kar)/i.test(message) });
   const metrics: TurnMetrics = { mode: 'basic', model: null, tool_calls: 0, latency_ms: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0 };
 
@@ -126,7 +165,7 @@ export async function runTurn(userId: string, message: string, history: StoredMe
         tools: asAiTools(box),
         stopWhen: isStepCount(10),
         temperature: 0.2,
-        maxRetries: 1,
+        maxRetries: 0, // the next model is the retry
         maxOutputTokens: 1500,
         onError: () => {}, // logged per model above
       });

@@ -44,3 +44,8 @@ export function isYes(message: string): boolean {
   const text = message.trim().toLowerCase().replace(/[!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
   return text.length <= 80 && YES.test(text) && !NOT_JUST_YES.test(text);
 }
+
+const HINDI = /\b(bhai|yaar|kuch|khana|khaana|chahiye|hai|hain|mujhe|mera|meri|aur|nahi|nahin|kya|haan?|karo?|kar do|mangwa|andar|teekha|accha|theek|thik|wala|wali|bina|dikhao|batao|abhi|jaldi|bhook)\b/i;
+
+/** Decided in code because the small model answered plain English messages in Hinglish. */
+export const isHinglish = (message: string) => HINDI.test(message);

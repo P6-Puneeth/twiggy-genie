@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isYes, readLimits } from '@/lib/genie/understand';
+import { isHinglish, isYes, readLimits } from '@/lib/genie/understand';
 import { dishConflicts } from '@/lib/domain/food';
 import { safeDescription } from '@/lib/domain/sanitize';
 import { travelMinutes } from '@/lib/domain/geo';
@@ -46,4 +46,9 @@ describe('domain rules', () => {
     expect(travelMinutes(p, p)).toBe(1);
     expect(travelMinutes(p, { lat: 13.02, lng: 77.59 })).toBe(19); // 5.6 km straight line
   });
+});
+
+describe('reply language', () => {
+  it.each(['bhai kuch teekha khana hai', 'haan kar do', 'mujhe biryani chahiye'])('Hinglish: %s', (t) => expect(isHinglish(t)).toBe(true));
+  it.each(['something nice', 'no wait, not that', 'yes', 'paneer biryani, one plate', 'order from Spice House 7'])('English: %s', (t) => expect(isHinglish(t)).toBe(false));
 });
